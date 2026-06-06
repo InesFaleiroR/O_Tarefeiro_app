@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="pt">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Nova Regra | O Tarefeiro</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet"/>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-brand"><span class="brand-icon">⚡</span><span class="brand-name">Tarefeiro</span><span class="brand-version">v2</span></div>
+    <nav class="sidebar-nav">
+        <span class="nav-section-label">Principal</span>
+        <a th:href="@{/dashboard}" class="nav-link"><i class="bi bi-grid-1x2-fill"></i><span>Dashboard</span></a>
+        <a th:href="@{/tarefas}" class="nav-link"><i class="bi bi-check2-square"></i><span>Tarefas</span></a>
+        <span class="nav-section-label">Automação</span>
+        <a th:href="@{/regras}" class="nav-link active"><i class="bi bi-lightning-charge-fill"></i><span>Regras</span></a>
+        <a th:href="@{/eventos}" class="nav-link"><i class="bi bi-calendar-event-fill"></i><span>Eventos</span></a>
+        <a th:href="@{/execucoes}" class="nav-link"><i class="bi bi-play-circle-fill"></i><span>Execuções</span></a>
+        <span class="nav-section-label">Ferramentas</span>
+        <a th:href="@{/ia}" class="nav-link"><i class="bi bi-stars"></i><span>IA Assistant</span></a>
+        <a th:href="@{/email/configurar}" class="nav-link"><i class="bi bi-envelope-fill"></i><span>Email IMAP</span></a>
+        <div class="nav-divider"></div>
+        <a th:href="@{/utilizadores/perfil}" class="nav-link"><i class="bi bi-person-fill"></i><span>Perfil</span></a>
+        <a th:href="@{/admin}" sec:authorize="hasRole('ADMIN')" class="nav-link"><i class="bi bi-shield-lock-fill"></i><span>Administração</span></a>
+        <a th:href="@{/logout}" class="nav-link nav-link-danger"><i class="bi bi-box-arrow-left"></i><span>Sair</span></a>
+    </nav>
+</div>
+<div class="main-wrapper">
+    <header class="topbar">
+        <button class="sidebar-toggle" id="sidebarToggle"><i class="bi bi-list"></i></button>
+        <div class="topbar-left">
+            <a th:href="@{/regras}" class="back-link"><i class="bi bi-arrow-left me-1"></i>Regras</a>
+            <h1 class="page-title">Nova Regra de Automação</h1>
+        </div>
+        <div class="topbar-right"><div class="user-chip"><div class="user-avatar" th:text="${#strings.substring(utilizador.nome, 0, 1)}">U</div></div></div>
+    </header>
+    <div class="content-area">
+
+        <!-- Preview SE→ENTÃO live -->
+        <div class="rule-preview-card">
+            <div class="rule-preview-title"><i class="bi bi-eye me-2"></i>Pré-visualização — A tua regra em linguagem simples</div>
+            <div class="rule-preview-flow">
+                <div class="flow-box flow-condition">
+                    <div class="flow-label">SE (Condição)</div>
+                    <div class="flow-value" id="previewCondicao">Seleciona uma condição...</div>
+                </div>
+                <div class="flow-arrow"><i class="bi bi-arrow-right-circle-fill"></i></div>
+                <div class="flow-box flow-action">
+                    <div class="flow-label">ENTÃO (Ação)</div>
+                    <div class="flow-value" id="previewAcao">Seleciona uma ação...</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-page-container">
+            <form th:action="@{/regras/nova}" th:object="${regraDTO}" method="post" class="form-card" id="regraForm">
+
+                <div class="form-section">
+                    <h3 class="form-section-title"><i class="bi bi-tag me-2"></i>Identificação</h3>
+                    <div class="form-group">
+                        <label class="form-label required">Nome da Regra</label>
+                        <input type="text" th:field="*{nome}" id="regraNome" class="form-input"
+                               placeholder="Ex: Arquivar emails da seguradora automaticamente"
+                               oninput="atualizarPreview()"/>
+                        <span th:if="${#fields.hasErrors('nome')}" th:errors="*{nome}" class="field-error"></span>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Descrição</label>
+                        <textarea th:field="*{descricao}" class="form-textarea" rows="2"
+                                  placeholder="Para que serve esta regra? (opcional)"></textarea>
+                    </div>
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label class="form-label">Prioridade</label>
+                            <select th:field="*{prioridade}" class="form-select">
+                                <option value="10">Normal (10)</option>
+                                <option value="50">Alta (50)</option>
+                                <option value="100">Urgente (100)</option>
+                            </select>
+                            <small class="form-hint">Prioridades mais altas executam primeiro</small>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Estado inicial</label>
+                            <div style="margin-top:0.5rem">
+                                <label class="check-label">
+                                    <input type="checkbox" th:field="*{ativa}" checked/>
+                                    <span>Regra ativa imediatamente após criar</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CONDIÇÃO -->
+                <div class="form-section">
+                    <h3 class="form-section-title" style="color:var(--accent-blue)">
+                        <i class="bi bi-filter-circle-fill me-2"></i>SE — Quando deve disparar?
+                    </h3>
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label class="form-label required">Tipo de condição</label>
+                            <select th:field="*{condicaoTipo}" id="condicaoTipo" class="form-select" onchange="atualizarCamposCondicao()">
+                                <option value="">— Escolhe quando disparar —</option>
+                                <option value="TEMPO_CRON">⏰ Agendamento (cron)</option>
+                                <option value="EVENTO_CRIADO">📅 Ao criar um evento</option>
+                                <option value="EVENTO_TIPO">📂 Evento de tipo específico</option>
+                                <option value="EMAIL_RECEBIDO">📧 Ao receber email de remetente</option>
+                                <option value="HORA_DO_DIA">🕐 A uma hora específica do dia</option>
+                                <option value="PALAVRA_CHAVE">🔍 Ao detetar palavra-chave</option>
+                            </select>
+                            <span th:if="${#fields.hasErrors('condicaoTipo')}" th:errors="*{condicaoTipo}" class="field-error"></span>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label required" id="condicaoValorLabel">Valor</label>
+                            <input type="text" th:field="*{condicaoValor}" id="condicaoValorInput" class="form-input"
+                                   placeholder="Preenche após escolher o tipo"
+                                   oninput="atualizarPreview()"/>
+                            <span th:if="${#fields.hasErrors('condicaoValor')}" th:errors="*{condicaoValor}" class="field-error"></span>
+                            <small class="form-hint" id="condicaoValorHint">Seleciona um tipo de condição primeiro</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AÇÃO -->
+                <div class="form-section">
+                    <h3 class="form-section-title" style="color:var(--accent-green)">
+                        <i class="bi bi-play-circle-fill me-2"></i>ENTÃO — O que acontece?
+                    </h3>
+                    <div class="form-group">
+                        <label class="form-label required">Tipo de ação</label>
+                        <select th:field="*{acaoTipo}" id="acaoTipo" class="form-select" onchange="atualizarCamposAcao()">
+                            <option value="">— Escolhe a ação automática —</option>
+                            <option value="RESUMIR_LINK">✨ Resumir conteúdo com IA</option>
+                            <option value="ARQUIVAR_EMAIL">📁 Arquivar email numa pasta</option>
+                            <option value="CRIAR_CHECKLIST">✅ Criar checklist automática</option>
+                            <option value="CRIAR_TAREFA">📝 Criar tarefa</option>
+                            <option value="ENVIAR_NOTIFICACAO">🔔 Enviar notificação</option>
+                            <option value="WEBHOOK_EXTERNO">🌐 Chamar URL externa (webhook)</option>
+                            <option value="ORGANIZAR_DOCUMENTO">🗂 Organizar documento por categoria</option>
+                        </select>
+                        <span th:if="${#fields.hasErrors('acaoTipo')}" th:errors="*{acaoTipo}" class="field-error"></span>
+                    </div>
+
+                    <div id="acaoConfigFields">
+                        <div id="config-RESUMIR_LINK" class="acao-config-panel" style="display:none">
+                            <div class="form-row-2">
+                                <div class="form-group">
+                                    <label class="form-label">Comprimento do resumo</label>
+                                    <select id="cfg_comprimento" class="form-select" onchange="buildConfig()">
+                                        <option value="curto">Curto (3 linhas)</option>
+                                        <option value="medio" selected>Médio (5-8 linhas)</option>
+                                        <option value="longo">Longo (10+ linhas)</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Idioma</label>
+                                    <select id="cfg_idioma" class="form-select" onchange="buildConfig()">
+                                        <option value="pt">Português</option>
+                                        <option value="en">English</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="config-ARQUIVAR_EMAIL" class="acao-config-panel" style="display:none">
+                            <div class="form-group">
+                                <label class="form-label">Nome da pasta de destino</label>
+                                <input type="text" id="cfg_pasta" class="form-input" placeholder="Ex: Seguros, Faturas, Saúde..." oninput="buildConfig()"/>
+                                <small class="form-hint">O email será movido para esta pasta na caixa de entrada</small>
+                            </div>
+                        </div>
+                        <div id="config-CRIAR_CHECKLIST" class="acao-config-panel" style="display:none">
+                            <div class="form-group">
+                                <label class="form-label">Itens da checklist (um por linha)</label>
+                                <textarea id="cfg_itens" class="form-textarea" rows="4"
+                                          placeholder="Verificar documentos&#10;Confirmar data&#10;Enviar email de confirmação&#10;Arquivar na pasta correta" oninput="buildConfig()"></textarea>
+                            </div>
+                        </div>
+                        <div id="config-CRIAR_TAREFA" class="acao-config-panel" style="display:none">
+                            <div class="form-row-2">
+                                <div class="form-group">
+                                    <label class="form-label">Título da tarefa criada</label>
+                                    <input type="text" id="cfg_tarefa_titulo" class="form-input" placeholder="Título da tarefa automática" oninput="buildConfig()"/>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Prioridade</label>
+                                    <select id="cfg_tarefa_prioridade" class="form-select" onchange="buildConfig()">
+                                        <option value="MEDIA">Média</option>
+                                        <option value="ALTA">Alta</option>
+                                        <option value="BAIXA">Baixa</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="config-ENVIAR_NOTIFICACAO" class="acao-config-panel" style="display:none">
+                            <div class="form-group">
+                                <label class="form-label">Mensagem da notificação</label>
+                                <input type="text" id="cfg_mensagem" class="form-input" placeholder="Ex: O Tarefeiro processou automaticamente o teu email!" oninput="buildConfig()"/>
+                            </div>
+                        </div>
+                        <div id="config-WEBHOOK_EXTERNO" class="acao-config-panel" style="display:none">
+                            <div class="form-row-2">
+                                <div class="form-group" style="grid-column:span 2">
+                                    <label class="form-label">URL do webhook</label>
+                                    <input type="url" id="cfg_url" class="form-input" placeholder="https://n8n.exemplo.com/webhook/abc123" oninput="buildConfig()"/>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Método HTTP</label>
+                                <select id="cfg_metodo" class="form-select" onchange="buildConfig()"><option value="POST">POST</option><option value="GET">GET</option></select>
+                            </div>
+                        </div>
+                        <div id="config-ORGANIZAR_DOCUMENTO" class="acao-config-panel" style="display:none">
+                            <div class="form-group">
+                                <label class="form-label">Categoria de destino</label>
+                                <select id="cfg_doc_categoria" class="form-select" onchange="buildConfig()">
+                                    <option value="SAUDE">Saúde</option>
+                                    <option value="FINANCAS">Finanças</option>
+                                    <option value="HABITACAO">Habitação</option>
+                                    <option value="DOCUMENTOS">Documentos Gerais</option>
+                                    <option value="TRABALHO">Trabalho</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <input type="hidden" th:field="*{acaoConfig}" id="acaoConfigJson"/>
+                </div>
+
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                <div class="form-actions">
+                    <a th:href="@{/regras}" class="btn btn-ghost">Cancelar</a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-lightning-charge me-2"></i>Criar Regra
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<script th:src="@{/js/script.js}"></script>
+<script>
+const condicaoInfo = {
+    TEMPO_CRON:      { label:'Expressão de agendamento',  hint:'Ex: 0 9 * * 1-5 (dias úteis às 9h) · 0 0 * * * (meia-noite)' },
+    EVENTO_CRIADO:   { label:'Filtro de tipo (ou * para qualquer)',  hint:'Usa * para qualquer evento, ou escreve o tipo: REUNIAO, CONSULTA...' },
+    EVENTO_TIPO:     { label:'Tipo de evento específico', hint:'Ex: REUNIAO, PRAZO, CONSULTA, FATURA...' },
+    EMAIL_RECEBIDO:  { label:'Email do remetente',        hint:'Ex: banco@empresa.pt ou *@seguradora.com para todo o domínio' },
+    HORA_DO_DIA:     { label:'Hora (HH:MM)',              hint:'Ex: 09:00 — a regra dispara todos os dias a esta hora' },
+    PALAVRA_CHAVE:   { label:'Palavra-chave a detetar',   hint:'Ex: fatura, seguro, consulta médica' },
+};
+const acaoLabels = {
+    RESUMIR_LINK:'Resumir com IA', ARQUIVAR_EMAIL:'Arquivar email',
+    CRIAR_CHECKLIST:'Criar checklist', CRIAR_TAREFA:'Criar tarefa',
+    ENVIAR_NOTIFICACAO:'Enviar notificação', WEBHOOK_EXTERNO:'Chamar webhook',
+    ORGANIZAR_DOCUMENTO:'Organizar documento',
+};
+function atualizarCamposCondicao(){
+    const t=document.getElementById('condicaoTipo').value, i=condicaoInfo[t];
+    if(i){document.getElementById('condicaoValorLabel').textContent=i.label; document.getElementById('condicaoValorHint').textContent=i.hint; document.getElementById('condicaoValorInput').placeholder=i.hint;}
+    atualizarPreview();
+}
+function atualizarCamposAcao(){
+    document.querySelectorAll('.acao-config-panel').forEach(e=>e.style.display='none');
+    const t=document.getElementById('acaoTipo').value;
+    if(t&&document.getElementById('config-'+t)) document.getElementById('config-'+t).style.display='block';
+    buildConfig(); atualizarPreview();
+}
+function buildConfig(){
+    const t=document.getElementById('acaoTipo').value; let c={};
+    if(t==='RESUMIR_LINK') c={comprimento:document.getElementById('cfg_comprimento').value, idioma:document.getElementById('cfg_idioma').value};
+    else if(t==='ARQUIVAR_EMAIL') c={pasta:document.getElementById('cfg_pasta').value};
+    else if(t==='CRIAR_CHECKLIST') c={itens:document.getElementById('cfg_itens').value.split('\n').filter(i=>i.trim())};
+    else if(t==='CRIAR_TAREFA') c={titulo:document.getElementById('cfg_tarefa_titulo').value, prioridade:document.getElementById('cfg_tarefa_prioridade').value};
+    else if(t==='ENVIAR_NOTIFICACAO') c={mensagem:document.getElementById('cfg_mensagem').value};
+    else if(t==='WEBHOOK_EXTERNO') c={url:document.getElementById('cfg_url').value, metodo:document.getElementById('cfg_metodo').value};
+    else if(t==='ORGANIZAR_DOCUMENTO') c={categoria:document.getElementById('cfg_doc_categoria').value};
+    document.getElementById('acaoConfigJson').value=JSON.stringify(c);
+}
+function atualizarPreview(){
+    const cv=document.getElementById('condicaoValorInput').value, at=document.getElementById('acaoTipo').value;
+    document.getElementById('previewCondicao').textContent=cv||'Preenche o valor da condição';
+    document.getElementById('previewAcao').textContent=(at&&acaoLabels[at])||'Seleciona uma ação';
+}
+atualizarCamposCondicao(); atualizarCamposAcao();
+</script>
+</body>
+</html>

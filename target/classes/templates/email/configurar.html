@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="pt">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Email IMAP | O Tarefeiro</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet"/>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-brand"><span class="brand-icon">⚡</span><span class="brand-name">Tarefeiro</span><span class="brand-version">v2</span></div>
+    <nav class="sidebar-nav">
+        <span class="nav-section-label">Principal</span>
+        <a th:href="@{/dashboard}" class="nav-link"><i class="bi bi-grid-1x2-fill"></i><span>Dashboard</span></a>
+        <a th:href="@{/tarefas}" class="nav-link"><i class="bi bi-check2-square"></i><span>Tarefas</span></a>
+        <span class="nav-section-label">Automação</span>
+        <a th:href="@{/regras}" class="nav-link"><i class="bi bi-lightning-charge-fill"></i><span>Regras</span></a>
+        <a th:href="@{/eventos}" class="nav-link"><i class="bi bi-calendar-event-fill"></i><span>Eventos</span></a>
+        <a th:href="@{/execucoes}" class="nav-link"><i class="bi bi-play-circle-fill"></i><span>Execuções</span></a>
+        <span class="nav-section-label">Ferramentas</span>
+        <a th:href="@{/ia}" class="nav-link"><i class="bi bi-stars"></i><span>IA Assistant</span></a>
+        <a th:href="@{/email/configurar}" class="nav-link active"><i class="bi bi-envelope-fill"></i><span>Email IMAP</span></a>
+        <div class="nav-divider"></div>
+        <a th:href="@{/utilizadores/perfil}" class="nav-link"><i class="bi bi-person-fill"></i><span>Perfil</span></a>
+        <a th:href="@{/admin}" sec:authorize="hasRole('ADMIN')" class="nav-link"><i class="bi bi-shield-lock-fill"></i><span>Administração</span></a>
+        <a th:href="@{/logout}" class="nav-link nav-link-danger"><i class="bi bi-box-arrow-left"></i><span>Sair</span></a>
+    </nav>
+</div>
+<div class="main-wrapper">
+    <header class="topbar">
+        <button class="sidebar-toggle" id="sidebarToggle"><i class="bi bi-list"></i></button>
+        <div class="topbar-left"><h1 class="page-title">Configuração de Email</h1></div>
+        <div class="topbar-right">
+            <div class="user-chip">
+                <div class="user-avatar" th:text="${#strings.substring(utilizador.nome, 0, 1)}">U</div>
+            </div>
+        </div>
+    </header>
+    <div class="content-area">
+        <div th:if="${sucesso}" class="alert alert-success alert-dismissible fade-in">
+            <i class="bi bi-check-circle-fill me-2"></i><span th:text="${sucesso}"></span>
+            <button type="button" class="alert-close" onclick="this.parentElement.remove()"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <div th:if="${erro}" class="alert alert-danger alert-dismissible fade-in">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${erro}"></span>
+            <button type="button" class="alert-close" onclick="this.parentElement.remove()"><i class="bi bi-x-lg"></i></button>
+        </div>
+
+        <!-- Status card -->
+        <div class="email-status-card" th:classappend="${configAtiva != null and configAtiva ? 'status-ativo' : 'status-inativo'}">
+            <div class="email-status-icon">
+                <i class="bi" th:classappend="${configAtiva != null and configAtiva ? 'bi-envelope-check-fill' : 'bi-envelope-slash'}"></i>
+            </div>
+            <div class="email-status-info">
+                <h3 th:text="${configAtiva != null and configAtiva ? 'Email ativo — O Tarefeiro está a monitorizar a tua caixa de entrada' : 'Email inativo — Configura para começar a automatizar'}">Estado</h3>
+                <p th:if="${ultimoScan != null}">Último scan: <span th:text="${#temporals.format(ultimoScan, 'dd/MM/yyyy HH:mm')}"></span> &bull;
+                   <span th:text="${emailsProcessados}">0</span> emails processados
+                </p>
+                <p th:if="${ultimoScan == null}">Configura o teu servidor de email e ativa a monitorização automática</p>
+            </div>
+            <div class="email-status-actions">
+                <form th:action="@{/email/testar}" method="post" style="display:inline">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                    <button type="submit" class="btn btn-ghost btn-sm">
+                        <i class="bi bi-wifi me-1"></i>Testar Ligação
+                    </button>
+                </form>
+                <!-- Scan manual: força verificação imediata da caixa de entrada -->
+                <form th:action="@{/email/scan}" method="post" style="display:inline"
+                      th:if="${configAtiva != null and configAtiva}">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        <i class="bi bi-arrow-repeat me-1"></i>Verificar Agora
+                    </button>
+                </form>
+                <form th:action="@{/email/ativar}" method="post" style="display:inline">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                    <input type="hidden" name="ativa" th:value="${!(configAtiva != null and configAtiva)}"/>
+                    <button type="submit"
+                            th:class="${configAtiva != null and configAtiva ? 'btn btn-warning btn-sm' : 'btn btn-success btn-sm'}">
+                        <i class="bi" th:classappend="${configAtiva != null and configAtiva ? 'bi-pause-fill' : 'bi-play-fill'}"></i>
+                        <span th:text="${configAtiva != null and configAtiva ? ' Desativar' : ' Ativar'}"></span>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Atalhos de providers -->
+        <div style="max-width: 860px;">
+            <div class="dashboard-section">
+                <div class="section-header"><h3><i class="bi bi-lightning-charge me-2"></i>Configuração Rápida</h3></div>
+                <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:1rem;">Clica no teu serviço de email para preencher automaticamente os servidores:</p>
+                <div class="provider-grid">
+                    <a href="#" class="provider-card" onclick="preencherProvider('Gmail')">
+                        <i class="bi bi-google"></i><span>Gmail</span>
+                    </a>
+                    <a href="#" class="provider-card" onclick="preencherProvider('Outlook')">
+                        <i class="bi bi-microsoft"></i><span>Outlook</span>
+                    </a>
+                    <a href="#" class="provider-card" onclick="preencherProvider('Yahoo')">
+                        <i class="bi bi-envelope-at-fill"></i><span>Yahoo Mail</span>
+                    </a>
+                    <a href="#" class="provider-card" onclick="preencherProvider('iCloud')">
+                        <i class="bi bi-cloud-fill"></i><span>iCloud</span>
+                    </a>
+                    <a href="#" class="provider-card" onclick="preencherProvider('Custom')">
+                        <i class="bi bi-server"></i><span>Personalizado</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Info box Gmail -->
+            <div class="info-box" id="infoGmail" style="display:none">
+                <i class="bi bi-info-circle-fill"></i>
+                <div>
+                    <strong>Gmail — Precisa de Palavra-passe de aplicação</strong><br>
+                    O Gmail requer que uses uma <strong>palavra-passe de aplicação</strong> (não a senha normal). Vai a: Google Account → Segurança → Verificação em dois passos → Palavras-passe de aplicação.
+                </div>
+            </div>
+
+            <form th:action="@{/email/configurar}" th:object="${config}" method="post" class="form-card">
+                <div class="form-section">
+                    <h3 class="form-section-title"><i class="bi bi-inbox me-2"></i>Servidor de Entrada (IMAP) — Para ler emails</h3>
+                    <div class="form-row-3">
+                        <div class="form-group" style="grid-column: span 2">
+                            <label class="form-label required">Servidor IMAP</label>
+                            <input type="text" th:field="*{imapHost}" id="imapHost" class="form-input" placeholder="imap.gmail.com"/>
+                            <small class="form-hint">Endereço do servidor de email de entrada</small>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label required">Porta</label>
+                            <input type="number" th:field="*{imapPort}" id="imapPort" class="form-input" placeholder="993"/>
+                        </div>
+                    </div>
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label class="form-label required">Email / Utilizador</label>
+                            <input type="email" th:field="*{imapUsername}" class="form-input" placeholder="o-teu@gmail.com"/>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label required">Senha / Palavra-passe de aplicação</label>
+                            <input type="password" th:field="*{imapSenha}" class="form-input" placeholder="••••••••••••••••"/>
+                            <small class="form-hint">Deixa em branco para manter a senha atual</small>
+                        </div>
+                    </div>
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label class="form-label">Pasta a monitorizar</label>
+                            <input type="text" th:field="*{pastaMonitorada}" class="form-input" placeholder="INBOX"/>
+                            <small class="form-hint">Normalmente "INBOX" (caixa de entrada)</small>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Verificar emails a cada (minutos)</label>
+                            <input type="number" th:field="*{intervaloVerificacaoMin}" class="form-input" min="1" max="60" placeholder="5"/>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="check-label">
+                            <input type="checkbox" th:field="*{usarSSL}" id="usarSSL"/>
+                            <span>Usar SSL/TLS (recomendado — mantém a ligação segura)</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h3 class="form-section-title"><i class="bi bi-send me-2"></i>Servidor de Saída (SMTP) — Para enviar notificações</h3>
+                    <div class="form-row-3">
+                        <div class="form-group" style="grid-column: span 2">
+                            <label class="form-label">Servidor SMTP</label>
+                            <input type="text" th:field="*{smtpHost}" id="smtpHost" class="form-input" placeholder="smtp.gmail.com"/>
+                            <small class="form-hint">Opcional — necessário para enviar relatórios e alertas por email</small>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Porta SMTP</label>
+                            <input type="number" th:field="*{smtpPort}" id="smtpPort" class="form-input" placeholder="587"/>
+                        </div>
+                    </div>
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label class="form-label">Email SMTP</label>
+                            <input type="email" th:field="*{smtpUsername}" class="form-input" placeholder="o-teu@gmail.com"/>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Senha SMTP</label>
+                            <input type="password" th:field="*{smtpSenha}" class="form-input" placeholder="••••••••••••••••"/>
+                        </div>
+                    </div>
+                </div>
+
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                <div class="form-actions">
+                    <a th:href="@{/dashboard}" class="btn btn-ghost">Cancelar</a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-floppy me-2"></i>Guardar Configuração
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<script th:src="@{/js/script.js}"></script>
+<script>
+const providers = {
+    Gmail:   { imap: 'imap.gmail.com',    port: 993, smtp: 'smtp.gmail.com',    smtpPort: 587, info: 'infoGmail' },
+    Outlook: { imap: 'outlook.office365.com', port: 993, smtp: 'smtp.office365.com', smtpPort: 587 },
+    Yahoo:   { imap: 'imap.mail.yahoo.com', port: 993, smtp: 'smtp.mail.yahoo.com', smtpPort: 587 },
+    iCloud:  { imap: 'imap.mail.me.com',  port: 993, smtp: 'smtp.mail.me.com',  smtpPort: 587 },
+    Custom:  { imap: '', port: 993, smtp: '', smtpPort: 587 }
+};
+function preencherProvider(name) {
+    const p = providers[name];
+    if (!p) return;
+    document.getElementById('imapHost').value = p.imap;
+    document.getElementById('imapPort').value = p.port;
+    document.getElementById('smtpHost').value = p.smtp;
+    document.getElementById('smtpPort').value = p.smtpPort;
+    document.querySelectorAll('.provider-card').forEach(c => c.classList.remove('selected'));
+    event.currentTarget.classList.add('selected');
+    document.querySelectorAll('[id^="info"]').forEach(el => el.style.display = 'none');
+    if (p.info) document.getElementById(p.info).style.display = 'flex';
+    event.preventDefault();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="pt">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Execução | O Tarefeiro</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet"/>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-brand"><span class="brand-icon">⚡</span><span class="brand-name">Tarefeiro</span><span class="brand-version">v2</span></div>
+    <nav class="sidebar-nav">
+        <span class="nav-section-label">Principal</span>
+        <a th:href="@{/dashboard}" class="nav-link"><i class="bi bi-grid-1x2-fill"></i><span>Dashboard</span></a>
+        <a th:href="@{/tarefas}" class="nav-link"><i class="bi bi-check2-square"></i><span>Tarefas</span></a>
+        <span class="nav-section-label">Automação</span>
+        <a th:href="@{/regras}" class="nav-link"><i class="bi bi-lightning-charge-fill"></i><span>Regras</span></a>
+        <a th:href="@{/eventos}" class="nav-link"><i class="bi bi-calendar-event-fill"></i><span>Eventos</span></a>
+        <a th:href="@{/execucoes}" class="nav-link active"><i class="bi bi-play-circle-fill"></i><span>Execuções</span></a>
+        <span class="nav-section-label">Ferramentas</span>
+        <a th:href="@{/ia}" class="nav-link"><i class="bi bi-stars"></i><span>IA Assistant</span></a>
+        <a th:href="@{/email/configurar}" class="nav-link"><i class="bi bi-envelope-fill"></i><span>Email IMAP</span></a>
+        <div class="nav-divider"></div>
+        <a th:href="@{/utilizadores/perfil}" class="nav-link"><i class="bi bi-person-fill"></i><span>Perfil</span></a>
+        <a th:href="@{/admin}" sec:authorize="hasRole('ADMIN')" class="nav-link"><i class="bi bi-shield-lock-fill"></i><span>Administração</span></a>
+        <a th:href="@{/logout}" class="nav-link nav-link-danger"><i class="bi bi-box-arrow-left"></i><span>Sair</span></a>
+    </nav>
+</div>
+<div class="main-wrapper">
+    <header class="topbar">
+        <button class="sidebar-toggle" id="sidebarToggle"><i class="bi bi-list"></i></button>
+        <div class="topbar-left">
+            <a th:href="@{/execucoes}" class="back-link"><i class="bi bi-arrow-left me-1"></i>Execuções</a>
+            <h1 class="page-title">Detalhe da Execução</h1>
+        </div>
+        <div class="topbar-right">
+            <div class="user-chip">
+                <div class="user-avatar" th:text="${#strings.substring(utilizador.nome, 0, 1)}">U</div>
+            </div>
+        </div>
+    </header>
+    <div class="content-area">
+
+        <div th:if="${erro}" class="alert alert-danger fade-in">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <span th:text="${erro}">Erro</span>
+        </div>
+
+        <div th:if="${execucao != null}" class="dashboard-section" style="max-width:720px">
+            <div class="section-header">
+                <h3>Execução #<span th:text="${execucao.id}">0</span></h3>
+                <!-- CORRIGIDO: usa execucao.estado.descricao (campo do enum EstadoExecucao) -->
+                <span th:class="${execucao.estado.name() == 'SUCESSO' ? 'badge badge-success' :
+                                (execucao.estado.name() == 'FALHA' ? 'badge badge-danger' : 'badge badge-warning')}"
+                      th:text="${execucao.estado.descricao}">Estado</span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:0.875rem">
+                <div>
+                    <span style="font-size:0.75rem;color:var(--text-muted);font-weight:700;text-transform:uppercase">Regra</span>
+                    <!-- CORRIGIDO: execucao.regraNome (campo do DTO ExecucaoAcaoDTO) -->
+                    <div style="margin-top:0.25rem;font-weight:600" th:text="${execucao.regraNome}">Regra</div>
+                </div>
+                <div>
+                    <span style="font-size:0.75rem;color:var(--text-muted);font-weight:700;text-transform:uppercase">Ação executada</span>
+                    <!-- CORRIGIDO: execucao.acaoTipo -->
+                    <div style="margin-top:0.25rem" th:text="${execucao.acaoTipo}">Ação</div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+                    <div>
+                        <span style="font-size:0.75rem;color:var(--text-muted);font-weight:700;text-transform:uppercase">Iniciado em</span>
+                        <div style="margin-top:0.25rem" th:text="${#temporals.format(execucao.iniciadoEm, 'dd/MM/yyyy HH:mm:ss')}">Data</div>
+                    </div>
+                    <div th:if="${execucao.concluidoEm != null}">
+                        <span style="font-size:0.75rem;color:var(--text-muted);font-weight:700;text-transform:uppercase">Concluído em</span>
+                        <div style="margin-top:0.25rem" th:text="${#temporals.format(execucao.concluidoEm, 'dd/MM/yyyy HH:mm:ss')}">Data</div>
+                    </div>
+                </div>
+                <div th:if="${execucao.duracaoMs != null}">
+                    <span style="font-size:0.75rem;color:var(--text-muted);font-weight:700;text-transform:uppercase">Duração</span>
+                    <div style="margin-top:0.25rem"><span th:text="${execucao.duracaoMs}">0</span> ms</div>
+                </div>
+                <div th:if="${execucao.resultado != null}">
+                    <span style="font-size:0.75rem;color:var(--text-muted);font-weight:700;text-transform:uppercase">Resultado</span>
+                    <div class="system-log" style="margin-top:0.5rem;max-height:300px" th:text="${execucao.resultado}">Resultado</div>
+                </div>
+                <!-- CORRIGIDO: execucao.erroDetalhes (não mensagemErro — campo correto do DTO) -->
+                <div th:if="${execucao.erroDetalhes != null}">
+                    <span style="font-size:0.75rem;color:var(--accent-red);font-weight:700;text-transform:uppercase">Mensagem de Erro</span>
+                    <div class="system-log" style="margin-top:0.5rem;max-height:200px;color:var(--accent-red)"
+                         th:text="${execucao.erroDetalhes}">Erro</div>
+                </div>
+                <div th:if="${execucao.tentativas != null and execucao.tentativas > 0}">
+                    <span style="font-size:0.75rem;color:var(--text-muted);font-weight:700;text-transform:uppercase">Tentativas</span>
+                    <div style="margin-top:0.25rem" th:text="${execucao.tentativas}">0</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script th:src="@{/js/script.js}"></script>
+</body>
+</html>

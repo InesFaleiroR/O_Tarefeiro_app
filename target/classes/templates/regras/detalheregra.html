@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="pt">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Regra | O Tarefeiro</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet"/>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-brand"><span class="brand-icon">⚡</span><span class="brand-name">Tarefeiro</span><span class="brand-version">v2</span></div>
+    <nav class="sidebar-nav">
+        <span class="nav-section-label">Principal</span>
+        <a th:href="@{/dashboard}" class="nav-link"><i class="bi bi-grid-1x2-fill"></i><span>Dashboard</span></a>
+        <a th:href="@{/tarefas}" class="nav-link"><i class="bi bi-check2-square"></i><span>Tarefas</span></a>
+        <span class="nav-section-label">Automação</span>
+        <a th:href="@{/regras}" class="nav-link active"><i class="bi bi-lightning-charge-fill"></i><span>Regras</span></a>
+        <a th:href="@{/eventos}" class="nav-link"><i class="bi bi-calendar-event-fill"></i><span>Eventos</span></a>
+        <a th:href="@{/execucoes}" class="nav-link"><i class="bi bi-play-circle-fill"></i><span>Execuções</span></a>
+        <span class="nav-section-label">Ferramentas</span>
+        <a th:href="@{/ia}" class="nav-link"><i class="bi bi-stars"></i><span>IA Assistant</span></a>
+        <a th:href="@{/email/configurar}" class="nav-link"><i class="bi bi-envelope-fill"></i><span>Email IMAP</span></a>
+        <div class="nav-divider"></div>
+        <a th:href="@{/utilizadores/perfil}" class="nav-link"><i class="bi bi-person-fill"></i><span>Perfil</span></a>
+        <a th:href="@{/admin}" sec:authorize="hasRole('ADMIN')" class="nav-link"><i class="bi bi-shield-lock-fill"></i><span>Administração</span></a>
+        <a th:href="@{/logout}" class="nav-link nav-link-danger"><i class="bi bi-box-arrow-left"></i><span>Sair</span></a>
+    </nav>
+</div>
+<div class="main-wrapper">
+    <header class="topbar">
+        <button class="sidebar-toggle" id="sidebarToggle"><i class="bi bi-list"></i></button>
+        <div class="topbar-left">
+            <a th:href="@{/regras}" class="back-link"><i class="bi bi-arrow-left me-1"></i>Regras</a>
+            <h1 class="page-title" th:text="${regra.nome}">Detalhe da Regra</h1>
+        </div>
+        <div class="topbar-right">
+            <a th:href="@{/regras/{id}/editar(id=${regra.id})}" class="btn btn-ghost btn-sm">
+                <i class="bi bi-pencil me-1"></i>Editar
+            </a>
+            <div class="user-chip">
+                <div class="user-avatar" th:text="${#strings.substring(utilizador.nome, 0, 1)}">U</div>
+            </div>
+        </div>
+    </header>
+    <div class="content-area">
+
+        <div th:if="${sucesso}" class="alert alert-success alert-dismissible fade-in">
+            <i class="bi bi-check-circle-fill me-2"></i><span th:text="${sucesso}"></span>
+            <button class="alert-close" onclick="this.parentElement.remove()"><i class="bi bi-x-lg"></i></button>
+        </div>
+
+        <!-- Diagrama visual da regra -->
+        <div class="rule-preview-card" style="margin-bottom:1.5rem">
+            <div class="rule-preview-title"><i class="bi bi-lightning-charge-fill me-2"></i>Regra de Automação</div>
+            <div class="rule-preview-flow">
+                <div class="flow-box flow-condition">
+                    <div class="flow-label">SE (Condição)</div>
+                    <div class="flow-value" th:text="${regra.condicaoValor}">Valor</div>
+                    <small style="color:var(--text-muted);font-size:0.75rem;margin-top:0.25rem"
+                           th:text="${regra.condicaoTipo}">Tipo</small>
+                </div>
+                <div class="flow-arrow"><i class="bi bi-arrow-right-circle-fill"></i></div>
+                <div class="flow-box flow-action">
+                    <div class="flow-label">ENTÃO (Ação)</div>
+                    <div class="flow-value" th:text="${regra.acaoTipo.replace('_',' ')}">Ação</div>
+                </div>
+            </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem">
+
+            <!-- Detalhes da regra -->
+            <div class="dashboard-section">
+                <div class="section-header"><h3>Detalhes</h3></div>
+                <div style="display:flex;flex-direction:column;gap:0.75rem">
+                    <div>
+                        <span style="font-size:0.75rem;color:var(--text-muted);font-weight:700;text-transform:uppercase">Estado</span>
+                        <div style="margin-top:0.25rem">
+                            <span th:class="${regra.ativa ? 'badge badge-success' : 'badge badge-secondary'}"
+                                  th:text="${regra.ativa ? 'Ativa' : 'Inativa'}"></span>
+                        </div>
+                    </div>
+                    <div>
+                        <span style="font-size:0.75rem;color:var(--text-muted);font-weight:700;text-transform:uppercase">Prioridade</span>
+                        <div style="margin-top:0.25rem;font-weight:600" th:text="${regra.prioridade}">0</div>
+                    </div>
+                    <!-- CORRIGIDO: regra.criadoEm (não regra.criadaEm — campo correto do modelo RegraAutomacao) -->
+                    <div th:if="${regra.criadoEm != null}">
+                        <span style="font-size:0.75rem;color:var(--text-muted);font-weight:700;text-transform:uppercase">Criada em</span>
+                        <div style="margin-top:0.25rem"
+                             th:text="${#temporals.format(regra.criadoEm, 'dd/MM/yyyy HH:mm')}">Data</div>
+                    </div>
+                    <div th:if="${regra.descricao != null}">
+                        <span style="font-size:0.75rem;color:var(--text-muted);font-weight:700;text-transform:uppercase">Descrição</span>
+                        <div style="margin-top:0.25rem" th:text="${regra.descricao}">Descrição</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Estatísticas de execução -->
+            <!-- CORRIGIDO: regra.execucoesTotal (não execucoesSucesso/Falha — esses campos não existem no modelo)
+                 O modelo RegraAutomacao só tem execucoesTotal e ultimaExecucao -->
+            <div class="dashboard-section">
+                <div class="section-header"><h3>Estatísticas</h3></div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+                    <div class="stat-card stat-green" style="padding:1rem">
+                        <div class="stat-content">
+                            <div class="stat-value" th:text="${regra.execucoesTotal}">0</div>
+                            <div class="stat-label">Total Execuções</div>
+                        </div>
+                    </div>
+                    <div class="stat-card stat-blue" style="padding:1rem">
+                        <div class="stat-content">
+                            <div class="stat-value" th:text="${regra.prioridade}">0</div>
+                            <div class="stat-label">Prioridade</div>
+                        </div>
+                    </div>
+                </div>
+                <div th:if="${regra.ultimaExecucao != null}" style="margin-top:1rem">
+                    <span style="font-size:0.75rem;color:var(--text-muted);font-weight:700;text-transform:uppercase">Última execução</span>
+                    <div style="margin-top:0.25rem"
+                         th:text="${#temporals.format(regra.ultimaExecucao, 'dd/MM/yyyy HH:mm')}">Data</div>
+                </div>
+                <div th:if="${regra.ultimaExecucao == null}" style="margin-top:1rem;color:var(--text-muted);font-size:0.875rem">
+                    Ainda não executada
+                </div>
+            </div>
+        </div>
+
+        <!-- Botões de ação -->
+        <div style="display:flex;gap:0.75rem;margin-top:1.5rem">
+            <a th:href="@{/regras/{id}/editar(id=${regra.id})}" class="btn btn-primary">
+                <i class="bi bi-pencil me-2"></i>Editar Regra
+            </a>
+            <form th:action="@{/regras/{id}/alternar(id=${regra.id})}" method="post" style="display:inline">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                <button type="submit" class="btn btn-warning"
+                        th:text="${regra.ativa ? 'Desativar' : 'Ativar'}">Toggle</button>
+            </form>
+            <form th:action="@{/regras/{id}/excluir(id=${regra.id})}" method="post" style="display:inline"
+                  onsubmit="return confirm('Tens a certeza que queres eliminar esta regra?')">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                <button type="submit" class="btn btn-danger">
+                    <i class="bi bi-trash me-2"></i>Eliminar
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+<script th:src="@{/js/script.js}"></script>
+</body>
+</html>

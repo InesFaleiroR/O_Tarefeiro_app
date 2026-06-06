@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="pt">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Administração | O Tarefeiro</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet"/>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-brand"><span class="brand-icon">⚡</span><span class="brand-name">Tarefeiro</span><span class="brand-version">v2</span></div>
+    <nav class="sidebar-nav">
+        <span class="nav-section-label">Principal</span>
+        <a th:href="@{/dashboard}" class="nav-link"><i class="bi bi-grid-1x2-fill"></i><span>Dashboard</span></a>
+        <a th:href="@{/tarefas}" class="nav-link"><i class="bi bi-check2-square"></i><span>Tarefas</span></a>
+        <span class="nav-section-label">Automação</span>
+        <a th:href="@{/regras}" class="nav-link"><i class="bi bi-lightning-charge-fill"></i><span>Regras</span></a>
+        <a th:href="@{/eventos}" class="nav-link"><i class="bi bi-calendar-event-fill"></i><span>Eventos</span></a>
+        <a th:href="@{/execucoes}" class="nav-link"><i class="bi bi-play-circle-fill"></i><span>Execuções</span></a>
+        <span class="nav-section-label">Ferramentas</span>
+        <a th:href="@{/ia}" class="nav-link"><i class="bi bi-stars"></i><span>IA Assistant</span></a>
+        <a th:href="@{/email/configurar}" class="nav-link"><i class="bi bi-envelope-fill"></i><span>Email IMAP</span></a>
+        <div class="nav-divider"></div>
+        <a th:href="@{/utilizadores/perfil}" class="nav-link"><i class="bi bi-person-fill"></i><span>Perfil</span></a>
+        <a th:href="@{/admin}" class="nav-link active"><i class="bi bi-shield-lock-fill"></i><span>Administração</span></a>
+        <a th:href="@{/logout}" class="nav-link nav-link-danger"><i class="bi bi-box-arrow-left"></i><span>Sair</span></a>
+    </nav>
+</div>
+<div class="main-wrapper">
+    <header class="topbar">
+        <button class="sidebar-toggle" id="sidebarToggle"><i class="bi bi-list"></i></button>
+        <div class="topbar-left"><h1 class="page-title">Painel de Administração</h1></div>
+        <div class="topbar-right">
+            <div class="user-chip">
+                <div class="user-avatar" th:text="${#strings.substring(utilizador.nome, 0, 1)}">A</div>
+                <span class="user-name" th:text="${utilizador.nome}">Admin</span>
+            </div>
+        </div>
+    </header>
+    <div class="content-area">
+
+        <div th:if="${sucesso}" class="alert alert-success alert-dismissible fade-in">
+            <i class="bi bi-check-circle-fill me-2"></i><span th:text="${sucesso}"></span>
+            <button class="alert-close" onclick="this.parentElement.remove()"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <div th:if="${erro}" class="alert alert-danger alert-dismissible fade-in">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${erro}"></span>
+            <button class="alert-close" onclick="this.parentElement.remove()"><i class="bi bi-x-lg"></i></button>
+        </div>
+
+        <!-- Admin header banner -->
+        <div class="admin-header">
+            <i class="bi bi-shield-lock-fill admin-header-icon"></i>
+            <div>
+                <h2>Acesso Administrativo</h2>
+                <p>Visão completa do sistema, utilizadores e automações.</p>
+            </div>
+        </div>
+
+        <!-- Stats do sistema -->
+        <div class="stats-grid">
+            <div class="stat-card stat-blue">
+                <div class="stat-icon"><i class="bi bi-people-fill"></i></div>
+                <div class="stat-content">
+                    <div class="stat-value" th:text="${totalUtilizadores}">0</div>
+                    <div class="stat-label">Utilizadores</div>
+                    <div class="stat-sub"><span th:text="${utilizadoresAtivos}">0</span> ativos</div>
+                </div>
+            </div>
+            <div class="stat-card stat-purple">
+                <div class="stat-icon"><i class="bi bi-lightning-charge-fill"></i></div>
+                <div class="stat-content">
+                    <div class="stat-value" th:text="${totalRegras}">0</div>
+                    <div class="stat-label">Regras Totais</div>
+                    <div class="stat-sub">em todos os utilizadores</div>
+                </div>
+            </div>
+            <div class="stat-card stat-green">
+                <div class="stat-icon"><i class="bi bi-check-circle-fill"></i></div>
+                <div class="stat-content">
+                    <div class="stat-value" th:text="${execucoesSucesso}">0</div>
+                    <div class="stat-label">Execuções OK</div>
+                    <div class="stat-sub">de <span th:text="${totalExecucoes}">0</span> totais</div>
+                </div>
+            </div>
+            <div class="stat-card stat-red">
+                <div class="stat-icon"><i class="bi bi-x-circle-fill"></i></div>
+                <div class="stat-content">
+                    <div class="stat-value" th:text="${execucoesFalha}">0</div>
+                    <div class="stat-label">Falhas</div>
+                    <div class="stat-sub">de <span th:text="${totalExecucoes}">0</span> totais</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Utilizadores e Logs lado a lado -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-bottom:1.25rem">
+
+            <!-- Utilizadores resumo -->
+            <div class="dashboard-section">
+                <div class="section-header">
+                    <h3>Utilizadores</h3>
+                    <a th:href="@{/admin/utilizadores}" class="link-muted">Gerir <i class="bi bi-arrow-right"></i></a>
+                </div>
+                <div th:if="${utilizadores == null or #lists.isEmpty(utilizadores)}" class="empty-state">
+                    <i class="bi bi-people"></i><p>Nenhum utilizador</p>
+                </div>
+                <div th:unless="${utilizadores == null or #lists.isEmpty(utilizadores)}">
+                    <table class="data-table">
+                        <thead><tr>
+                            <th>Nome</th>
+                            <th>Papel</th>
+                            <th>Estado</th>
+                        </tr></thead>
+                        <tbody>
+                        <tr th:each="u : ${utilizadores}">
+                            <td>
+                                <div style="display:flex;align-items:center;gap:0.5rem">
+                                    <div class="user-avatar" style="width:24px;height:24px;font-size:0.65rem"
+                                         th:text="${#strings.substring(u.nome,0,1)}">U</div>
+                                    <span style="font-size:0.875rem;font-weight:600" th:text="${u.nome}">Nome</span>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="user-role-badge" th:classappend="'role-'+${u.role}"
+                                      th:text="${u.role}">ROLE</span>
+                            </td>
+                            <td>
+                                <span th:class="${u.ativo ? 'badge badge-success' : 'badge badge-danger'}"
+                                      th:text="${u.ativo ? 'Ativo' : 'Inativo'}"></span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Execuções recentes do sistema -->
+            <!-- CORRIGIDO: acede a ex.regra.nome com JOIN FETCH, evita LazyInitializationException -->
+            <div class="dashboard-section">
+                <div class="section-header">
+                    <h3>Últimas Execuções (Sistema)</h3>
+                </div>
+                <div th:if="${execucoesRecentes == null or #lists.isEmpty(execucoesRecentes)}" class="empty-state">
+                    <i class="bi bi-play-circle"></i><p>Nenhuma execução ainda</p>
+                </div>
+                <div class="system-log" th:unless="${execucoesRecentes == null or #lists.isEmpty(execucoesRecentes)}">
+                    <div th:each="ex : ${execucoesRecentes}"
+                         class="log-line"
+                         th:classappend="${ex.estado.name() == 'SUCESSO' ? 'log-success' : (ex.estado.name() == 'FALHA' ? 'log-error' : 'log-warn')}">
+                        <span th:text="${#temporals.format(ex.iniciadoEm, 'dd/MM HH:mm')}">Data</span>
+                        <span style="margin:0 0.5rem">|</span>
+                        <span th:text="${ex.estado.name()}">ESTADO</span>
+                        <span style="margin:0 0.5rem">|</span>
+                        <!-- CORRIGIDO: usa safe navigation ?. para evitar NPE se regra for null -->
+                        <span th:text="${ex.regra?.nome ?: '—'}">Regra</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+<script th:src="@{/js/script.js}"></script>
+</body>
+</html>

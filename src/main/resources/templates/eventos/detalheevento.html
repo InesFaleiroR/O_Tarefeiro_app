@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="pt">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Evento | O Tarefeiro</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet"/>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-brand"><span class="brand-icon">⚡</span><span class="brand-name">Tarefeiro</span><span class="brand-version">v2</span></div>
+    <nav class="sidebar-nav">
+        <span class="nav-section-label">Principal</span>
+        <a th:href="@{/dashboard}" class="nav-link"><i class="bi bi-grid-1x2-fill"></i><span>Dashboard</span></a>
+        <a th:href="@{/tarefas}" class="nav-link"><i class="bi bi-check2-square"></i><span>Tarefas</span></a>
+        <span class="nav-section-label">Automação</span>
+        <a th:href="@{/regras}" class="nav-link"><i class="bi bi-lightning-charge-fill"></i><span>Regras</span></a>
+        <a th:href="@{/eventos}" class="nav-link active"><i class="bi bi-calendar-event-fill"></i><span>Eventos</span></a>
+        <a th:href="@{/execucoes}" class="nav-link"><i class="bi bi-play-circle-fill"></i><span>Execuções</span></a>
+        <span class="nav-section-label">Ferramentas</span>
+        <a th:href="@{/ia}" class="nav-link"><i class="bi bi-stars"></i><span>IA Assistant</span></a>
+        <a th:href="@{/email/configurar}" class="nav-link"><i class="bi bi-envelope-fill"></i><span>Email IMAP</span></a>
+        <div class="nav-divider"></div>
+        <a th:href="@{/utilizadores/perfil}" class="nav-link"><i class="bi bi-person-fill"></i><span>Perfil</span></a>
+        <a th:href="@{/admin}" sec:authorize="hasRole('ADMIN')" class="nav-link"><i class="bi bi-shield-lock-fill"></i><span>Administração</span></a>
+        <a th:href="@{/logout}" class="nav-link nav-link-danger"><i class="bi bi-box-arrow-left"></i><span>Sair</span></a>
+    </nav>
+</div>
+<div class="main-wrapper">
+    <header class="topbar">
+        <button class="sidebar-toggle" id="sidebarToggle"><i class="bi bi-list"></i></button>
+        <div class="topbar-left">
+            <a th:href="@{/eventos}" class="back-link"><i class="bi bi-arrow-left me-1"></i>Eventos</a>
+            <h1 class="page-title">Detalhe do Evento</h1>
+        </div>
+        <div class="topbar-right">
+            <div class="user-chip">
+                <div class="user-avatar" th:text="${#strings.substring(utilizador.nome, 0, 1)}">U</div>
+            </div>
+        </div>
+    </header>
+    <div class="content-area">
+
+        <div th:if="${erro}" class="alert alert-danger fade-in">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${erro}">Erro</span>
+        </div>
+
+        <div th:if="${evento != null}" class="dashboard-section" style="max-width:720px">
+            <div class="section-header">
+                <h3>
+                    <span class="badge badge-info" th:text="${evento.tipo}">TIPO</span>
+                    &nbsp; Evento #<span th:text="${evento.id}">0</span>
+                </h3>
+                <span th:class="${evento.processado ? 'badge badge-success' : 'badge badge-warning'}"
+                      th:text="${evento.processado ? 'Processado' : 'Pendente'}">Estado</span>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:0.875rem">
+
+                <div>
+                    <span style="font-size:0.75rem;color:var(--text-muted);font-weight:700;text-transform:uppercase">Título</span>
+                    <div style="margin-top:0.25rem;font-weight:600" th:text="${evento.titulo}">Título</div>
+                </div>
+
+                <!-- CORRIGIDO: evento.fonte (não evento.origem — campo correto do modelo Evento) -->
+                <div th:if="${evento.fonte != null}">
+                    <span style="font-size:0.75rem;color:var(--text-muted);font-weight:700;text-transform:uppercase">Origem / Fonte</span>
+                    <div style="margin-top:0.25rem;font-weight:600" th:text="${evento.fonte}">Origem</div>
+                </div>
+
+                <div th:if="${evento.descricao != null}">
+                    <span style="font-size:0.75rem;color:var(--text-muted);font-weight:700;text-transform:uppercase">Descrição</span>
+                    <div style="margin-top:0.25rem" th:text="${evento.descricao}">Descrição</div>
+                </div>
+
+                <div>
+                    <span style="font-size:0.75rem;color:var(--text-muted);font-weight:700;text-transform:uppercase">Criado em</span>
+                    <div style="margin-top:0.25rem" th:text="${#temporals.format(evento.criadoEm, 'dd/MM/yyyy HH:mm:ss')}">Data</div>
+                </div>
+
+                <!-- CORRIGIDO: evento.payload (não processadoEm nem conteudo — campos que não existem no modelo) -->
+                <div th:if="${evento.payload != null}">
+                    <span style="font-size:0.75rem;color:var(--text-muted);font-weight:700;text-transform:uppercase">Dados (payload)</span>
+                    <div class="system-log" style="margin-top:0.5rem;max-height:200px"
+                         th:text="${evento.payload.toString()}">Payload</div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+<script th:src="@{/js/script.js}"></script>
+</body>
+</html>
